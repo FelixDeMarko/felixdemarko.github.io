@@ -499,17 +499,22 @@
         .vn-acc:empty { display: none; }
         .vn-toast.vn-pol { border-left: 3px solid #2f7bff; }
         .vn-toast.vn-pol b { color: #7cc0ff; }
-
-        /* barra de sirene: fica acesa enquanto houver estrela e muda de espessura, brilho e ritmo a cada nível */
+        /* barra de sirene: usa só opacidade (barata) e muda de espessura, brilho e ritmo a cada nível */
         .vn-siren { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 400; pointer-events: none; opacity: 0; transition: height 0.5s ease, opacity 0.5s ease; }
-        .vn-siren.on { opacity: 1; color: #2f7bff; background: #2f7bff; box-shadow: 0 0 var(--g, 8px) 2px currentColor; }
-        .vn-siren[data-lvl="1"] { --g: 8px; height: 3px; animation: vn-sirenpulse 2.8s ease-in-out infinite; }
-        .vn-siren[data-lvl="2"] { --g: 12px; height: 4px; animation: vn-sirenflash 1.5s steps(1) infinite; }
-        .vn-siren[data-lvl="3"] { --g: 18px; height: 5px; animation: vn-sirenflash 0.9s steps(1) infinite; }
-        .vn-siren[data-lvl="4"] { --g: 26px; height: 6px; animation: vn-sirenflash 0.6s steps(1) infinite; }
-        .vn-siren[data-lvl="5"] { --g: 38px; height: 8px; animation: vn-sirenflash 0.4s steps(1) infinite; }
+        .vn-siren.on { opacity: 1; }
+        .vn-siren::before, .vn-siren::after { content: ''; position: absolute; inset: 0; box-shadow: 0 0 var(--g, 8px) 2px currentColor; }
+        .vn-siren::before { background: #ff2038; color: #ff2038; animation: vn-sirenA var(--sd, 1s) steps(1) infinite; }
+        .vn-siren::after { background: #2f7bff; color: #2f7bff; animation: vn-sirenB var(--sd, 1s) steps(1) infinite; }
+        .vn-siren[data-lvl="1"] { --g: 8px; height: 3px; }
+        .vn-siren[data-lvl="1"]::before { display: none; }
+        .vn-siren[data-lvl="1"]::after { animation: vn-sirenpulse 2.8s ease-in-out infinite; }
+        .vn-siren[data-lvl="2"] { --g: 12px; --sd: 1.5s; height: 4px; }
+        .vn-siren[data-lvl="3"] { --g: 18px; --sd: 0.9s; height: 5px; }
+        .vn-siren[data-lvl="4"] { --g: 26px; --sd: 0.6s; height: 6px; }
+        .vn-siren[data-lvl="5"] { --g: 38px; --sd: 0.4s; height: 8px; }
+        @keyframes vn-sirenA { 0% { opacity: 1; } 50% { opacity: 0; } }
+        @keyframes vn-sirenB { 0% { opacity: 0; } 50% { opacity: 1; } }
         @keyframes vn-sirenpulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
-        @keyframes vn-sirenflash { 0% { background: #ff2038; color: #ff2038; } 50% { background: #2f7bff; color: #2f7bff; } }
         .vn-edge { position: fixed; inset: 0; z-index: 399; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
         .vn-edge.on { opacity: 1; }
         .vn-edge::before, .vn-edge::after { content: ''; position: absolute; inset: 0; opacity: 0; animation: vn-edgeA var(--es, 1.6s) ease-in-out infinite; }
@@ -521,7 +526,9 @@
         @keyframes vn-edgeA { 0%, 100% { opacity: var(--ei, 0.16); } 50% { opacity: 0; } }
         @keyframes vn-edgeB { 0%, 100% { opacity: 0; } 50% { opacity: var(--ei, 0.16); } }
         @media (prefers-reduced-motion: reduce) {
-            .vn-siren.on { animation: none; background: linear-gradient(90deg, #2f7bff, #ff2038); }
+            .vn-siren.on::before, .vn-siren.on::after { animation: none; opacity: 1; }
+            .vn-siren.on::before { right: 50%; }
+            .vn-siren.on::after { left: 50%; }
             .vn-edge::before, .vn-edge::after { animation: none; opacity: 0.12; }
         }
         .vn-heli { position: fixed; top: 84px; left: 0; z-index: 300; pointer-events: none; font-size: 26px; opacity: 0; filter: drop-shadow(0 0 8px rgba(47, 123, 255, 0.8)); }
@@ -590,6 +597,17 @@
             .vn-npc { bottom: 96px; right: 10px; }
             .vn-toasts { top: 100px; }
             .page { padding-bottom: 96px; }
+        }
+
+        /* ===== CELULAR: estabilidade e menos efeitos contínuos (evita travadas e fundo "pulando") ===== */
+        @supports (min-height: 100svh) { body, .page { min-height: 100svh; } }
+        @supports (height: 100lvh) { .bg, .bg-overlay, .scene { top: 0; bottom: auto; height: 100lvh; } }
+        @media (pointer: coarse), (max-width: 600px) {
+            .bg { animation: none; will-change: auto; }
+            .sun { animation: none; will-change: auto; }
+            .banner-container { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+            .banner-container.reveal { animation: rise 0.9s cubic-bezier(.2, .7, .2, 1) forwards; }
+            .cursor-glow, .grain { display: none; }
         }
 
         /* ===== BOTÃO CENTRAL DE LIVES ===== */
@@ -1431,7 +1449,7 @@
             const gutter = (vw - card.width) / 2;
             const perSide = Math.ceil(frameEls.length / 2);
             const slotH = (vh - 30) / perSide;
-            const wide = gutter >= 190 && slotH >= 130;
+            const wide = gutter >= 190 && slotH >= 130 && !(COARSE && Math.min(vw, vh) < 600);
             const EXTRA = 14;
 
             document.body.classList.toggle('narrow', !wide);
@@ -1492,7 +1510,13 @@
             requestAnimationFrame(function () { layoutQueued = false; layoutFrames(); });
         }
 
-        window.addEventListener('resize', queueLayout);
+        const COARSE = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+        let lvW = window.innerWidth, lvH = window.innerHeight;
+        window.addEventListener('resize', function () {
+            const w = window.innerWidth, h = window.innerHeight;
+            if (COARSE && w === lvW && Math.abs(h - lvH) < 160) return;
+            lvW = w; lvH = h; queueLayout();
+        });
         window.addEventListener('orientationchange', queueLayout);
         window.addEventListener('load', queueLayout);
         if (window.ResizeObserver) new ResizeObserver(queueLayout).observe(cardEl);
@@ -1885,7 +1909,16 @@
             if (document.hidden) stopFx(); else startFx();
         });
 
-        window.addEventListener('resize', resize);
+        /* celular: a barra de endereço aparece e some e dispara 'resize'. Só refaz as partículas se a largura mudou ou a altura mudou muito */
+        let rzT = 0, rzW = window.innerWidth, rzH = window.innerHeight;
+        window.addEventListener('resize', function () {
+            clearTimeout(rzT);
+            rzT = setTimeout(function () {
+                const w = window.innerWidth, h = window.innerHeight;
+                if (w === rzW && Math.abs(h - rzH) < 160) return;
+                rzW = w; rzH = h; resize();
+            }, 200);
+        });
         window.addEventListener('mousemove', function (e) {
             mouse.x = e.clientX;
             mouse.y = e.clientY;
@@ -2387,7 +2420,6 @@
       POL.bar = POL.chase.querySelector('i');
       document.body.appendChild(POL.edge); document.body.appendChild(POL.siren); document.body.appendChild(POL.heli); document.body.appendChild(POL.chase);
     }
-    // a barra fica acesa enquanto houver estrela; a cada nível muda a espessura, o brilho, a cor e a velocidade
     function sirenSync() {
       var n = P.wantedLevel | 0;
       if (!n && !POL.siren) return;
